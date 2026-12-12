@@ -14,20 +14,45 @@ The technical notes behind the cozy front page. For the quick tour, see the [REA
    can connect.
 
 Tracks play in full only for people signed in to Spotify in the same browser;
-otherwise the player plays 30-second previews. In production, register
-`https://your-domain/api/spotify/callback` and set `SPOTIFY_REDIRECT_URI` to it.
+otherwise the player plays 30-second previews. On Vercel the redirect URI is
+`https://<your-vercel-domain>/api/spotify/callback` (worked out automatically);
+register that one with Spotify. Anywhere else, set `SPOTIFY_REDIRECT_URI`.
 
-For production: `npm run build`, then `npm start`. One process serves the app
-and the API on `PORT` (default 8787) and marks the session cookie `Secure`, so
-put it behind HTTPS.
+## Deploying on Vercel (free)
+
+The page is a static Vite build, and the whole API runs as one Vercel function
+(`api/index.ts`, which calls the same `server/app.ts` used locally). `vercel.json`
+sends every `/api/*` request to that function and adds the security headers.
+
+Vercel functions can't keep files, so the database lives on
+[Turso](https://turso.tech) (hosted SQLite, free tier) instead of `data/`:
+
+1. Create a Turso database and an auth token for it.
+2. In the Vercel project, under **Settings → Environment Variables**, add
+   `TURSO_DATABASE_URL` (the `libsql://...` address) and `TURSO_AUTH_TOKEN`,
+   plus `GROQ_API_KEY` or `GEMINI_API_KEY` for the study buddy and, optionally,
+   `SPOTIFY_CLIENT_ID`.
+3. Redeploy. The tables are created on the first request.
+
+Rate limits and half-finished Spotify links are stored in the database too,
+because each request may run in a fresh process. Expired rows are swept out
+by a small share of requests, so no scheduled job is needed.
+
+## Running your own server
+
+`npm run build`, then `npm start`. One process serves the app and the API on
+`PORT` (default 8787) and marks the session cookie `Secure`, so put it behind
+HTTPS. Without `TURSO_DATABASE_URL` it uses the SQLite file in `data/`.
 
 ## Where things live
 
 | Path | What it is |
 | --- | --- |
-| `server/index.ts` | HTTP server: API routes, origin check, rate limits, serves `dist/` |
+| `server/app.ts` | The API: routes, origin check, rate limits, data validation |
+| `server/index.ts` | Local/self-hosted server: runs `app.ts` and serves `dist/` |
+| `api/index.ts` | The same API as a Vercel function |
 | `server/auth.ts` | Sign-up/in, scrypt password hashing, session cookies |
-| `server/db.ts` | SQLite schema and queries (`data/studywme.db`) |
+| `server/db.ts` | Schema and queries: Turso in the cloud, or `data/studywme.db` locally |
 | `server/ai.ts` | Groq and Gemini calls: study-buddy chat and flashcard generation |
 | `server/spotify.ts` | Spotify linking (PKCE), token refresh, listing playlists |
 | `src/scenes/` | The six wallpapers, hand-built as animated SVG |

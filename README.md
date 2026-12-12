@@ -31,8 +31,8 @@ Press `?` on the desk for keyboard shortcuts.
 
 ## 🔥 Light the fire
 
-You need Node 22.18 or newer. The server uses Node's built-in SQLite, so it
-has no extra dependencies.
+You need Node 22.18 or newer. Locally, your desk is saved in a small SQLite
+file in `data/`.
 
 ```sh
 npm install
@@ -43,9 +43,12 @@ npm run dev              # then open http://localhost:5173
 Everything works without a key except the study buddy, which tells you which
 key to add.
 
+It runs for free on **Vercel** with a **Turso** database. See
+[deploying](docs/DETAILS.md#deploying-on-vercel-free).
+
 ## 🧺 Made with
 
-React 19 · TypeScript · Vite · Node's built-in HTTP server and SQLite ·
+React 19 · TypeScript · Vite · Node · SQLite (Turso) · Vercel ·
 Web Audio · hand-built animated SVG scenes
 
 ## 📜 The details

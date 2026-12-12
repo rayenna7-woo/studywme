@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { config } from './config.ts'
+import { hitRateLimit } from './db.ts'
 
 /** An error whose message is safe and useful to show the person using the app. */
 export class HttpError extends Error {
@@ -57,25 +59,19 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export function clientIp(req: IncomingMessage): string {
+  // On Vercel every request arrives through its proxy, which puts the visitor's address here.
+  if (config.vercel) {
+    const forwarded = req.headers['x-forwarded-for']
+    const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
+    if (first) return first
+  }
   return req.socket.remoteAddress ?? 'unknown'
 }
 
-/** Fixed-window rate limiter kept in memory. Good enough for a single server process. */
-export function rateLimiter(limit: number, windowMs: number) {
-  const hits = new Map<string, { count: number; resetAt: number }>()
-  setInterval(() => {
-    const now = Date.now()
-    for (const [key, entry] of hits) if (entry.resetAt <= now) hits.delete(key)
-  }, windowMs).unref()
-
-  return (key: string): boolean => {
-    const now = Date.now()
-    const entry = hits.get(key)
-    if (!entry || entry.resetAt <= now) {
-      hits.set(key, { count: 1, resetAt: now + windowMs })
-      return true
-    }
-    entry.count += 1
-    return entry.count <= limit
-  }
+/**
+ * Fixed-window rate limiter. The counts live in the database so they hold
+ * across processes (each Vercel request may run in a fresh one).
+ */
+export function rateLimiter(name: string, limit: number, windowMs: number) {
+  return async (key: string): Promise<boolean> => (await hitRateLimit(`${name}|${key}`, windowMs)) <= limit
 }

@@ -17,28 +17,23 @@ const EXPIRY_MARGIN_MS = 60_000
 const PAGE_SIZE = 50
 const MAX_PAGES = 4
 
-type PendingLink = { userId: string; verifier: string; expiresAt: number }
-/** Links started but not finished yet, keyed by the OAuth `state` value. */
-const pendingLinks = new Map<string, PendingLink>()
-
 export type LinkOutcome = 'connected' | 'denied' | 'expired' | 'not-allowed' | 'error'
 
 export function isConfigured(): boolean {
   return config.spotify.clientId !== ''
 }
 
-export function status(userId: string): SpotifyStatus {
-  const link = isConfigured() ? db.spotifyLink(userId) : undefined
+export async function status(userId: string): Promise<SpotifyStatus> {
+  const link = isConfigured() ? await db.spotifyLink(userId) : undefined
   return { configured: isConfigured(), connected: Boolean(link), name: link?.display_name ?? '' }
 }
 
 /** Returns the Spotify page to send the person to. */
-export function startLink(userId: string): string {
+export async function startLink(userId: string): Promise<string> {
   if (!isConfigured()) throw new HttpError(503, 'Spotify isn’t set up on this server. Add SPOTIFY_CLIENT_ID to .env.')
-  dropExpiredLinks()
   const state = base64url(randomBytes(24))
   const verifier = base64url(randomBytes(48))
-  pendingLinks.set(state, { userId, verifier, expiresAt: Date.now() + LINK_WINDOW_MS })
+  await db.savePendingLink(state, { userId, verifier, expiresAt: Date.now() + LINK_WINDOW_MS })
 
   const url = new URL(AUTHORIZE_URL)
   url.search = new URLSearchParams({
@@ -56,8 +51,7 @@ export function startLink(userId: string): string {
 /** Handles Spotify's redirect back to us. The state value says whose link this is, so no cookie is needed. */
 export async function finishLink(params: URLSearchParams): Promise<LinkOutcome> {
   const state = params.get('state') ?? ''
-  const pending = pendingLinks.get(state)
-  pendingLinks.delete(state)
+  const pending = state ? await db.takePendingLink(state) : undefined
   if (!pending || pending.expiresAt < Date.now()) return 'expired'
   if (params.get('error')) return 'denied'
   const code = params.get('code')
@@ -73,7 +67,7 @@ export async function finishLink(params: URLSearchParams): Promise<LinkOutcome> 
     if (!tokens.refresh_token) return 'error'
     const profile = await spotifyGet(tokens.access_token, '/me')
     const name = isObject(profile) && typeof profile.display_name === 'string' && profile.display_name ? profile.display_name : 'Spotify'
-    db.saveSpotifyLink(pending.userId, {
+    await db.saveSpotifyLink(pending.userId, {
       access_token: tokens.access_token,
       refresh_token: tokens.refresh_token,
       expires_at: Date.now() + tokens.expires_in * 1000,
@@ -87,8 +81,8 @@ export async function finishLink(params: URLSearchParams): Promise<LinkOutcome> 
   }
 }
 
-export function unlink(userId: string): void {
-  db.deleteSpotifyLink(userId)
+export async function unlink(userId: string): Promise<void> {
+  await db.deleteSpotifyLink(userId)
 }
 
 /** The person's own and followed playlists, newest first as Spotify orders them. */
@@ -127,7 +121,7 @@ function toPlaylist(item: unknown): SpotifyPlaylist | null {
 }
 
 async function accessToken(userId: string): Promise<string> {
-  const link = db.spotifyLink(userId)
+  const link = await db.spotifyLink(userId)
   if (!link) throw new HttpError(409, 'Connect Spotify first.')
   if (link.expires_at - EXPIRY_MARGIN_MS > Date.now()) return link.access_token
 
@@ -137,13 +131,13 @@ async function accessToken(userId: string): Promise<string> {
   } catch (err) {
     if (err instanceof SpotifyAuthError) {
       // The person removed access on Spotify's side, or the link is too old: start over.
-      db.deleteSpotifyLink(userId)
+      await db.deleteSpotifyLink(userId)
       throw new HttpError(409, 'Spotify access ended. Connect Spotify again.')
     }
     throw err
   }
   // Spotify may or may not rotate the refresh token.
-  db.updateSpotifyTokens(userId, tokens.access_token, tokens.refresh_token ?? link.refresh_token, Date.now() + tokens.expires_in * 1000)
+  await db.updateSpotifyTokens(userId, tokens.access_token, tokens.refresh_token ?? link.refresh_token, Date.now() + tokens.expires_in * 1000)
   return tokens.access_token
 }
 
@@ -175,7 +169,7 @@ async function spotifyGet(token: string, path: string, userId?: string): Promise
   const res = await fetchSpotify(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } })
   if (res.ok) return res.json()
   if (res.status === 401 && userId) {
-    db.deleteSpotifyLink(userId)
+    await db.deleteSpotifyLink(userId)
     throw new HttpError(409, 'Spotify access ended. Connect Spotify again.')
   }
   // Development-mode apps only work for Spotify accounts added under "User Management".
@@ -190,11 +184,6 @@ async function fetchSpotify(url: string, init: RequestInit): Promise<Response> {
   } catch {
     throw new HttpError(502, 'Can’t reach Spotify right now. Try again in a minute.')
   }
-}
-
-function dropExpiredLinks(): void {
-  const now = Date.now()
-  for (const [state, link] of pendingLinks) if (link.expiresAt < now) pendingLinks.delete(state)
 }
 
 function base64url(bytes: Buffer): string {

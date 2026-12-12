@@ -66,16 +66,16 @@ export async function signUp(name: string, email: string, password: string): Pro
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)) throw new HttpError(400, 'Enter a valid email address.')
   checkNewPassword(password)
-  if (db.userByEmail(user.email)) {
+  if (await db.userByEmail(user.email)) {
     throw new HttpError(409, 'An account with this email already exists. Sign in instead.')
   }
 
-  db.insertUser(user.id, user.name, user.email, await hashPassword(password))
+  await db.insertUser(user.id, user.name, user.email, await hashPassword(password))
   return user
 }
 
 export async function signIn(email: string, password: string): Promise<User> {
-  const row = db.userByEmail(normalizeEmail(email))
+  const row = await db.userByEmail(normalizeEmail(email))
   const ok = await verifyPassword(password.slice(0, MAX_PASSWORD), row?.password_hash ?? DUMMY_HASH)
   if (!row || !ok) throw new HttpError(401, "That email and password don't match an account.")
   return toPublic(row)
@@ -88,7 +88,7 @@ function checkNewPassword(password: string): void {
 
 /** Throws unless `password` is this user's current password. */
 export async function confirmPassword(userId: string, password: string): Promise<void> {
-  const row = db.userById(userId)
+  const row = await db.userById(userId)
   if (!row || !(await verifyPassword(password.slice(0, MAX_PASSWORD), row.password_hash))) {
     throw new HttpError(403, "That isn't your current password.")
   }
@@ -98,45 +98,45 @@ export async function confirmPassword(userId: string, password: string): Promise
 export async function changePassword(res: ServerResponse, userId: string, current: string, next: string): Promise<void> {
   await confirmPassword(userId, current)
   checkNewPassword(next)
-  db.updatePassword(userId, await hashPassword(next))
-  db.deleteUserSessions(userId)
-  startSession(res, userId)
+  await db.updatePassword(userId, await hashPassword(next))
+  await db.deleteUserSessions(userId)
+  await startSession(res, userId)
 }
 
 export async function deleteAccount(res: ServerResponse, userId: string, password: string): Promise<void> {
   await confirmPassword(userId, password)
-  db.deleteUser(userId)
+  await db.deleteUser(userId)
   res.setHeader('Set-Cookie', cookie('', 0))
 }
 
-export function rename(userId: string, name: string): string {
+export async function rename(userId: string, name: string): Promise<string> {
   const clean = cleanName(name)
-  db.renameUser(userId, clean)
+  await db.renameUser(userId, clean)
   return clean
 }
 
-export function startSession(res: ServerResponse, userId: string): void {
+export async function startSession(res: ServerResponse, userId: string): Promise<void> {
   const token = randomBytes(32).toString('base64url')
   const maxAge = config.sessionDays * 24 * 60 * 60
-  db.insertSession(sha256(token), userId, Date.now() + maxAge * 1000)
+  await db.insertSession(sha256(token), userId, Date.now() + maxAge * 1000)
   res.setHeader('Set-Cookie', cookie(token, maxAge))
 }
 
-export function endSession(req: IncomingMessage, res: ServerResponse): void {
+export async function endSession(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const token = parseCookies(req)[COOKIE]
-  if (token) db.deleteSession(sha256(token))
+  if (token) await db.deleteSession(sha256(token))
   res.setHeader('Set-Cookie', cookie('', 0))
 }
 
-export function sessionUser(req: IncomingMessage): User | null {
+export async function sessionUser(req: IncomingMessage): Promise<User | null> {
   const token = parseCookies(req)[COOKIE]
   if (!token) return null
-  const row = db.userBySession(sha256(token))
+  const row = await db.userBySession(sha256(token))
   return row ? toPublic(row) : null
 }
 
-export function requireUser(req: IncomingMessage): User {
-  const user = sessionUser(req)
+export async function requireUser(req: IncomingMessage): Promise<User> {
+  const user = await sessionUser(req)
   if (!user) throw new HttpError(401, 'Your session ended. Sign in again.')
   return user
 }

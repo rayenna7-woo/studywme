@@ -2,7 +2,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 
 const children: ChildProcess[] = [
-  spawn(process.execPath, ['--env-file-if-exists=.env', '--watch-path=server', 'server/index.ts'], { stdio: 'inherit' }),
+  spawn(process.execPath, ['--watch-path=server', 'server/index.ts'], { stdio: 'inherit' }),
   spawn('npx vite', { stdio: 'inherit', shell: true }),
 ]
 

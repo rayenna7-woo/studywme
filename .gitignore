@@ -26,3 +26,6 @@ dist-ssr
 # Server secrets and local database
 .env
 data/
+
+# Vercel CLI
+.vercel
