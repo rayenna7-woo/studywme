@@ -523,6 +523,22 @@
     padding-inline: 0.85em;
     white-space: nowrap;
   }
+}
+
+@media (max-width: 480px) {
+  /* Four tabs fit on a phone: "Feynman notes" becomes "Feynman", padding tightens. */
+  .folder__tab-extra {
+    display: none;
+  }
+
+  .folder__tabs {
+    gap: 3px;
+    padding-left: 2px;
+  }
+
+  .folder__tab {
+    padding-inline: 0.62em;
+  }
 
   .sheet {
     min-height: 0;

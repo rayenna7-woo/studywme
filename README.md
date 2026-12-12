@@ -7,6 +7,11 @@
 wallpapers. It has a timer, flashcards, a notebook and a study buddy, so you
 don't need five tabs open to study.
 
+**Try it:** [studywithme-tau-teal.vercel.app](https://studywithme-tau-teal.vercel.app). On a phone,
+use *Add to Home Screen* and it opens like an app.
+
+![The study desk by the fireside: a Pomodoro timer, today's list, and a ginger cat asleep on the folder](docs/screenshot.jpg)
+
 ## 🕯️ What's on the desk
 
 - **🍅 Pomodoro timer**: focus and break rounds, a little to-do list, gentle

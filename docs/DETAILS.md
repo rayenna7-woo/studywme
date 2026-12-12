@@ -34,6 +34,11 @@ Vercel functions can't keep files, so the database lives on
    `SPOTIFY_CLIENT_ID`.
 3. Redeploy. The tables are created on the first request.
 
+To bring the accounts from your own machine's `data/studywme.db` online, run
+`node scripts/copy-to-turso.ts --dry-run` with `TURSO_DATABASE_URL` and
+`TURSO_AUTH_TOKEN` set in your shell, then run it again without `--dry-run`. It
+skips any email that already exists online.
+
 Rate limits and half-finished Spotify links are stored in the database too,
 because each request may run in a fresh process. Expired rows are swept out
 by a small share of requests, so no scheduled job is needed.
@@ -90,10 +95,13 @@ HTTPS. Without `TURSO_DATABASE_URL` it uses the SQLite file in `data/`.
 - Writes must be JSON and come from the same origin, which blocks cross-site
   form posts.
 - Sign-in, sign-up, chat, card generation and password re-entry are rate-limited.
+  Sign-up allows 30 accounts an hour per network, so a whole class on one school
+  connection can join at once.
   Saved data is checked by kind and size.
 - Changing your password signs out every other device. An expired session sends
   you back to sign in instead of failing silently.
-- AI keys stay in the server's `.env` and never reach the browser. Spotify
+- AI keys stay on the server (`.env` locally, Vercel's environment variables
+  online) and never reach the browser. Spotify
   tokens stay in their own table on the server: never sent to the browser or
   included in the data export, and deleted with the account.
 - The page may load nothing from outside except Spotify's player iframe and

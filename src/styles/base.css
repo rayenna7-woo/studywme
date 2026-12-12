@@ -123,6 +123,13 @@ kbd {
   margin-left: 0.4em;
 }
 
+/* Keyboard hints on buttons are noise on a touch screen (the shortcuts list itself stays). */
+@media (hover: none) and (pointer: coarse) {
+  kbd:not(.key) {
+    display: none;
+  }
+}
+
 /* ---------- paper ---------- */
 
 .paper {

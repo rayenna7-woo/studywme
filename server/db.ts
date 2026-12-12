@@ -22,7 +22,7 @@ async function connect(): Promise<Client> {
 
 let client: Client
 
-const SCHEMA = `
+export const SCHEMA = `
   CREATE TABLE IF NOT EXISTS users (
     id            TEXT PRIMARY KEY,
     name          TEXT NOT NULL,

@@ -17,12 +17,16 @@ import { Shortcuts } from './Shortcuts'
 import { SoundBar } from './SoundBar'
 import { TopBar } from './TopBar'
 
-const TABS: { id: Technique; label: string; key: string }[] = [
+/** `extra` is dropped on narrow screens so all four tabs fit without scrolling. */
+const TABS: { id: Technique; label: string; extra?: string; key: string }[] = [
   { id: 'pomodoro', label: 'Pomodoro', key: 'p' },
   { id: 'flashcards', label: 'Flashcards', key: 'f' },
-  { id: 'feynman', label: 'Feynman notes', key: 'n' },
+  { id: 'feynman', label: 'Feynman', extra: ' notes', key: 'n' },
   { id: 'logbook', label: 'Logbook', key: 'l' },
 ]
+
+/** A phone or tablet without a mouse: keyboard hints mean nothing there. */
+const touchOnly = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches
 
 function Folder() {
   const { prefs, updatePrefs } = useSession()
@@ -63,6 +67,7 @@ function Folder() {
               onClick={() => updatePrefs({ technique: t.id })}
             >
               {t.label}
+              {t.extra && <span className="folder__tab-extra">{t.extra}</span>}
               {t.id === 'flashcards' && dueCount > 0 && (
                 <span className="folder__badge" aria-label={`${dueCount} due`}>
                   {dueCount}
@@ -163,7 +168,8 @@ function useFirstVisitTip(seen: boolean, setHelpOpen: (open: boolean) => void) {
   const toast = useToast()
   const shown = useRef(false)
   useEffect(() => {
-    if (seen || shown.current) return
+    // Left unmarked on touch screens, so it still shows the first time on a computer.
+    if (seen || shown.current || touchOnly()) return
     shown.current = true
     const timer = window.setTimeout(() => {
       toast('Tip: press ? any time to see keyboard shortcuts.', {

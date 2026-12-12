@@ -183,3 +183,52 @@
   font-size: var(--step-2);
   color: var(--ink);
 }
+
+/* ---------- slow first load (a cold server waking up) ---------- */
+.loading-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: rgba(10, 13, 32, 0.55);
+  color: var(--chrome);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  text-shadow: var(--chrome-shadow);
+  animation: loading-note-in 400ms var(--ease-out) both;
+}
+
+.loading-note__flame {
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 50% 70%, #fff3c4 0%, var(--lamp) 55%, #d9741c 100%);
+  box-shadow: 0 0 14px 4px rgba(242, 181, 68, 0.45);
+  animation: loading-flicker 1.4s ease-in-out infinite;
+}
+
+@keyframes loading-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes loading-flicker {
+  0%, 100% {
+    transform: scale(1) rotate(-2deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.88, 1.06) rotate(2deg);
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-note,
+  .loading-note__flame {
+    animation: none;
+  }
+}

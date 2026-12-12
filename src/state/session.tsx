@@ -18,6 +18,8 @@ type SessionValue = {
   /** Set when a save to the server failed; cleared by the next successful action. */
   saveError: string
   retry: () => void
+  /** Like retry, but stays on the current screen unless the server answers. */
+  recheck: () => void
   updatePrefs: (patch: Partial<Prefs>) => void
   signIn: (email: string, password: string) => Promise<void>
   signUp: (name: string, email: string, password: string) => Promise<void>
@@ -119,6 +121,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSpotify,
       saveError,
       retry,
+      recheck: load,
       updatePrefs,
       rename,
       savedData,
@@ -131,7 +134,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         apply({ user: null, data: {}, ai, spotify: { ...NO_SPOTIFY, configured: spotify.configured } })
       },
     }),
-    [status, user, prefs, ai, spotify, saveError, retry, updatePrefs, rename, savedData, apply],
+    [status, user, prefs, ai, spotify, saveError, retry, load, updatePrefs, rename, savedData, apply],
   )
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

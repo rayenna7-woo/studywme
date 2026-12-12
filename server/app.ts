@@ -39,7 +39,8 @@ function matchesKind(kind: DataKind, value: unknown): boolean {
 // Limits: generous for a person, tight for a script.
 
 const signInLimit = rateLimiter('signin', 10, 15 * 60_000)
-const signUpLimit = rateLimiter('signup', 5, 60 * 60_000)
+// A whole class on one school network shares an IP, so this allows a classroom's worth.
+const signUpLimit = rateLimiter('signup', 30, 60 * 60_000)
 const chatLimit = rateLimiter('chat', 20, 60_000)
 // Re-entering your password (to change it or delete the account) gets its own budget.
 const passwordLimit = rateLimiter('password', 10, 15 * 60_000)
@@ -76,11 +77,15 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
 }
 
 async function sessionPayload(user: User | null) {
+  // Both lookups go to the database; on Turso each is a network round trip, so run them together.
+  const [data, spotifyStatus] = user
+    ? await Promise.all([db.allUserData(user.id), spotify.status(user.id)])
+    : [{}, { configured: spotify.isConfigured(), connected: false, name: '' }]
   return {
     user,
-    data: user ? await db.allUserData(user.id) : {},
+    data,
     ai: { groq: ai.isConfigured('groq'), gemini: ai.isConfigured('gemini') },
-    spotify: user ? await spotify.status(user.id) : { configured: spotify.isConfigured(), connected: false, name: '' },
+    spotify: spotifyStatus,
   }
 }
 
