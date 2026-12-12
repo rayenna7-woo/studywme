@@ -86,17 +86,23 @@ export function parseCards(text: string): CardDraft[] {
 // ---------------------------------------------------------------------------
 
 type Options = { maxTokens: number; json: boolean }
+/** Extra tokens for a reasoning model's thinking, on top of the answer's budget. */
+const REASONING_ROOM = 1500
 
 function complete(provider: AiProvider, system: string, turns: Turn[], options: Options): Promise<string> {
   return provider === 'groq' ? askGroq(system, turns, options) : askGemini(system, turns, options)
 }
 
 async function askGroq(system: string, turns: Turn[], { maxTokens, json }: Options): Promise<string> {
+  // gpt-oss models think before answering, and the thinking counts against
+  // max_tokens: keep it short and leave it room so the answer isn't cut off.
+  const reasoning = config.groq.model.startsWith('openai/gpt-oss')
   const res = await call('groq', 'https://api.groq.com/openai/v1/chat/completions', {
     headers: { Authorization: `Bearer ${config.groq.key}` },
     body: {
       model: config.groq.model,
-      max_tokens: maxTokens,
+      max_tokens: reasoning ? maxTokens + REASONING_ROOM : maxTokens,
+      ...(reasoning ? { reasoning_effort: 'low' } : {}),
       temperature: json ? 0.3 : 0.6,
       ...(json ? { response_format: { type: 'json_object' } } : {}),
       messages: [
