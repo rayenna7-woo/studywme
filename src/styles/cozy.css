@@ -1,0 +1,417 @@
+/*
+ * Cozy layer: warm lamplight, paper with grain, a sleeping cat,
+ * and a room that dims while you focus.
+ */
+
+:root {
+  /* paper warmed by the lamp (was a cool white) */
+  --paper: #fcf9f2;
+  --paper-shade: #f2ede2;
+  --lamp-glow: rgba(255, 184, 92, 0.3);
+  /* fibre in the paper: fine brown noise, very faint */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.3 0 0 0 0 0.16 0 0 0 0.11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* ---------- paper and kraft ---------- */
+
+.paper,
+.chip,
+.folder__body,
+.folder__tab,
+.folder__tab[aria-selected='true'] {
+  background-image: var(--grain);
+}
+
+/* the lamp sits up and to the left, so the top-left of the sheet is a little warmer */
+.sheet {
+  background-image: radial-gradient(ellipse 90% 70% at 8% 0%, rgba(255, 210, 140, 0.16), transparent 70%), var(--grain);
+}
+
+.today {
+  background: rgba(252, 249, 242, 0.92);
+}
+
+.chip:hover {
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.22),
+    0 6px 14px -6px rgba(0, 0, 0, 0.5),
+    0 0 0 3px rgba(242, 181, 68, 0.35);
+}
+
+/* ---------- lamplight ---------- */
+
+/* a warm pool of light over the left of the room, where the desk is */
+.lamplight {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 62% 70% at 38% 58%, rgba(255, 176, 88, 0.34), transparent 70%),
+    radial-gradient(ellipse 34% 30% at 10% 100%, rgba(255, 158, 70, 0.24), transparent 75%);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  transition: opacity 2.4s ease;
+}
+
+/* daylight scenes need less help */
+.app[data-chrome='dark'] .lamplight {
+  opacity: 0.45;
+}
+
+/* the edges of the room fall off into warm shadow, not blue-black */
+.scene::after {
+  background: radial-gradient(ellipse at 36% 50%, transparent 42%, rgba(28, 14, 8, 0.42) 100%);
+}
+
+/* ---------- the room dims while you focus ---------- */
+
+.scene {
+  transition: filter 2.4s ease;
+}
+
+.folder__body {
+  transition: box-shadow 2.4s ease;
+}
+
+.is-focusing > .scene {
+  filter: brightness(0.68) saturate(0.85);
+}
+
+.is-focusing > .lamplight,
+.app[data-chrome='dark'].is-focusing > .lamplight {
+  opacity: 1;
+}
+
+.is-focusing .folder__body {
+  box-shadow:
+    var(--shadow-paper),
+    0 0 140px 30px var(--lamp-glow);
+}
+
+/* ---------- greeting ---------- */
+
+.greeting:has(+ .mood) {
+  margin-bottom: 6px;
+}
+
+.mood {
+  margin-bottom: 26px;
+  max-width: 46ch;
+  color: var(--chrome);
+  text-shadow: var(--chrome-shadow);
+  font-size: var(--step-0);
+  opacity: 0.88;
+}
+
+.is-zen .mood {
+  visibility: hidden;
+}
+
+/* ---------- the cat ---------- */
+
+.folder__top {
+  position: relative;
+}
+
+.cat {
+  position: absolute;
+  right: 26px;
+  bottom: -44px;
+  z-index: 2;
+  width: 156px;
+  height: 107px;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 2px rgba(50, 24, 8, 0.35));
+}
+
+.cat__tail {
+  fill: none;
+  stroke: #d98a48;
+  stroke-width: 7;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 112px 52px;
+  animation: tail-flick 7s ease-in-out infinite;
+}
+
+.cat__body {
+  transform-box: view-box;
+  transform-origin: 72px 58px;
+  animation: breathe 4.2s ease-in-out infinite;
+}
+
+.cat__head {
+  transform-box: view-box;
+  transform-origin: 30px 50px;
+  transition: transform 200ms var(--ease-out);
+  animation: nod 4.2s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 1.06);
+  }
+}
+
+@keyframes nod {
+  50% {
+    transform: translateY(-0.8px);
+  }
+}
+
+@keyframes tail-flick {
+  0%,
+  72%,
+  100% {
+    transform: rotate(0deg);
+  }
+  80% {
+    transform: rotate(9deg);
+  }
+  88% {
+    transform: rotate(-4deg);
+  }
+}
+
+.cat:hover .cat__head {
+  animation: none;
+  transform: translateY(-1.5px) rotate(-2deg);
+}
+
+.cat.is-purring .cat__body {
+  animation-duration: 1.2s;
+}
+
+.cat.is-purring .cat__tail {
+  animation: tail-swish 1.2s ease-in-out 2;
+}
+
+@keyframes tail-swish {
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+.cat__purr {
+  position: absolute;
+  left: -6px;
+  top: -4px;
+  font-family: var(--font-display);
+  font-size: var(--step--1);
+  color: var(--chrome);
+  text-shadow: var(--chrome-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cat.is-purring .cat__purr {
+  animation: purr-float 2.4s ease-out;
+}
+
+@keyframes purr-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-10px, -22px) rotate(-6deg);
+  }
+}
+
+.cat:focus-visible {
+  border-radius: 12px;
+}
+
+.is-zen .cat {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .cat {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat *,
+  .scene,
+  .lamplight,
+  .folder__body {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- break ideas ---------- */
+
+.break-idea {
+  width: 100%;
+  padding: 0.6em 0.9em;
+  border-radius: 8px;
+  background: rgba(92, 124, 88, 0.1);
+  box-shadow: inset 3px 0 0 var(--moss);
+  color: var(--ink);
+}
+
+.break-idea__label {
+  font-weight: 700;
+  color: var(--moss);
+}
+
+.pomodoro.is-zen .break-idea {
+  width: auto;
+  max-width: 40ch;
+  background: rgba(252, 249, 242, 0.9);
+}
+
+/* ---------- focus sessions spent on a task ---------- */
+
+.task__pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 0.5em;
+  vertical-align: 0.1em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lamp-deep);
+}
+
+.task__pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: inset 0 -1px 0 var(--lamp-deep);
+}
+
+/* ---------- small screens: give task text the room ---------- */
+
+@media (max-width: 520px) {
+  .task {
+    gap: 6px;
+  }
+
+  /* the current task is already bold; the badge only squeezes the text */
+  .task__now {
+    display: none;
+  }
+
+  .segmented__item {
+    white-space: nowrap;
+    padding-inline: 0.7em;
+  }
+
+  .soundbar {
+    flex-wrap: wrap;
+  }
+
+  .soundbar__item {
+    padding-inline: 0.6em;
+  }
+}
+
+/* ---------- record player in the sound bar ---------- */
+
+.record {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  /* pokes out of the bar like a record half out of its sleeve, without making the bar taller */
+  margin: -14px 14px -14px 2px;
+}
+
+.record__disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 4px rgba(10, 12, 30, 0.35));
+  animation: record-spin 5s linear infinite;
+  animation-play-state: paused;
+}
+
+.record.is-playing .record__disc {
+  animation-play-state: running;
+}
+
+.record__title {
+  font-family: var(--font-display);
+  font-size: 6.4px;
+  letter-spacing: 0.03em;
+  fill: var(--ink);
+}
+
+.record__title--long {
+  font-size: 5px;
+  letter-spacing: 0;
+}
+
+.record__side {
+  font-family: var(--font-ui);
+  font-size: 3.6px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: rgba(30, 42, 71, 0.55);
+}
+
+.record__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 20deg,
+    transparent 0 6%,
+    rgba(255, 255, 255, 0.16) 11%,
+    transparent 17% 52%,
+    rgba(255, 255, 255, 0.1) 61%,
+    transparent 67%
+  );
+  -webkit-mask: radial-gradient(circle closest-side, transparent 53%, #000 54%);
+  mask: radial-gradient(circle closest-side, transparent 53%, #000 54%);
+}
+
+.record__arm {
+  position: absolute;
+  top: -6px;
+  left: 50px;
+  width: 22px;
+  height: 40px;
+  overflow: visible;
+  transform-origin: 70.8% 13.6%;
+  transform: rotate(-24deg);
+  transition: transform 600ms var(--ease-out);
+  filter: drop-shadow(0 1px 1px rgba(10, 12, 30, 0.3));
+}
+
+.record.is-playing .record__arm {
+  transform: rotate(0deg);
+}
+
+@keyframes record-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 520px) {
+  .record {
+    margin-block: -6px;
+  }
+}

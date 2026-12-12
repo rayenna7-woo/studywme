@@ -1,0 +1,137 @@
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene::after {
+  /* gentle vignette so paper and chrome text sit well on any scene */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 40% 45%, transparent 45%, rgba(8, 10, 24, 0.38) 100%);
+}
+
+.scene-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* thumbnails: same scene, no motion, no vignette */
+.scene--still {
+  position: absolute;
+}
+
+.scene--still::after {
+  display: none;
+}
+
+.scene--still * {
+  animation: none !important;
+}
+
+/* ---------- motion ---------- */
+
+.fall {
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(var(--tile));
+  }
+}
+
+.twinkle {
+  animation: twinkle 5s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes flicker {
+  0% { transform: scale(1, 1) skewX(0deg); }
+  30% { transform: scale(0.97, 1.06) skewX(-2deg); }
+  60% { transform: scale(1.02, 0.95) skewX(1.5deg); }
+  100% { transform: scale(0.98, 1.04) skewX(-1deg); }
+}
+
+.glow-pulse {
+  animation: glow 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from { opacity: 1; }
+  to { opacity: 0.72; }
+}
+
+.steam {
+  animation: steam 4.5s ease-in-out infinite;
+}
+
+@keyframes steam {
+  0% { opacity: 0; transform: translateY(8px); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+
+.drift {
+  animation: drift 70s ease-in-out infinite alternate;
+}
+
+.drift-slow {
+  animation: drift 120s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from { transform: translateX(-40px); }
+  to { transform: translateX(60px); }
+}
+
+.shimmer {
+  animation: shimmer 3.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+
+.beam {
+  transform-box: view-box;
+  transform-origin: 1440px 381px;
+  animation: sweep 9s ease-in-out infinite alternate;
+}
+
+@keyframes sweep {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(9deg); }
+}
+
+/* snow: drifts down one screen, then loops (the copy above takes its place) */
+.snowfall {
+  animation: snowfall linear infinite;
+}
+
+@keyframes snowfall {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(var(--sway), calc(var(--fall) / 2)); }
+  100% { transform: translate(0, var(--fall)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene * {
+    animation: none !important;
+  }
+}
